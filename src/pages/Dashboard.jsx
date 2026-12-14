@@ -29,6 +29,12 @@ function Dashboard({
   const progress = tasks.length
     ? Math.round((completed / tasks.length) * 100)
     : 0;
+  const recentTasks = [...tasks]
+    .sort(
+      (a, b) =>
+        new Date(b.created_at) - new Date(a.created_at)
+    )
+    .slice(0, 5);
 
   const stats = [
     {
@@ -48,6 +54,12 @@ function Dashboard({
       value: pending,
       icon: Clock,
       color: "orange",
+    },
+    {
+      title: "In Progress",
+      value: inProgress,
+      icon: Clock,
+      color: "blue",
     },
     {
       title: "Completed Tasks",
@@ -125,7 +137,7 @@ function Dashboard({
               </thead>
 
               <tbody>
-                {tasks.slice(0, 5).map((task) => (
+                {recentTasks.map((task) => (
                   <tr key={task.id}>
                     <td>{task.title}</td>
 

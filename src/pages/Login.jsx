@@ -9,12 +9,13 @@ import {
   EyeOff,
   LogIn,
 } from "lucide-react";
+import { getApiErrorMessage } from "../services/api";
 
-function Login({ onLogin }) {
+function Login({ onLogin, initialError = "" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -34,11 +35,7 @@ function Login({ onLogin }) {
         password,
       });
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        err.message ||
-        "Login failed. Please try again."
-      );
+      setError(getApiErrorMessage(err, "Login failed. Please try again."));
     } finally {
       setLoading(false);
     }

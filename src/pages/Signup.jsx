@@ -10,8 +10,9 @@ import {
   EyeOff,
   UserPlus,
 } from "lucide-react";
+import { getApiErrorMessage } from "../services/api";
 
-function Signup({ onSignup }) {
+function Signup({ onSignup, initialError = "" }) {
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -20,7 +21,7 @@ function Signup({ onSignup }) {
   });
 
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
@@ -59,9 +60,7 @@ function Signup({ onSignup }) {
       });
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-        err.message ||
-        "Registration failed. Please try again."
+        getApiErrorMessage(err, "Registration failed. Please try again.")
       );
     } finally {
       setLoading(false);

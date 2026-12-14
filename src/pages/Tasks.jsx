@@ -8,6 +8,7 @@ import {
   ListTodo,
   X,
 } from "lucide-react";
+import { getApiErrorMessage } from "../services/api";
 
 const initialForm = {
   title: "",
@@ -33,6 +34,9 @@ function Tasks({
   const [statusFilter, setStatusFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [projectFilter, setProjectFilter] = useState("All");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const handleChange = (e) => {
     setForm({
@@ -47,16 +51,23 @@ function Tasks({
     setShowForm(false);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
-    if (!form.title.trim() || !form.project_id) return;
+    if (!form.title.trim() || !form.project_id) {
+      setError("Task title and project are required.");
+      return;
+    }
 
     const project = projects.find(
       (p) => String(p.id) === String(form.project_id)
     );
 
-    if (!project) return;
+    if (!project) {
+      setError("Select a project you own.");
+      return;
+    }
 
     const taskData = {
       ...form,
@@ -66,13 +77,22 @@ function Tasks({
       due_date: form.due_date || null,
     };
 
-    if (editingId !== null) {
-      onUpdateTask(editingId, taskData);
-    } else {
-      onAddTask(taskData);
-    }
+    setSaving(true);
+    try {
+      if (editingId !== null) {
+        await onUpdateTask(editingId, taskData);
+      } else {
+        await onAddTask(taskData);
+      }
 
-    resetForm();
+      resetForm();
+    } catch (requestError) {
+      setError(
+        getApiErrorMessage(requestError, "Unable to save the task.")
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleEdit = (task) => {
@@ -92,12 +112,22 @@ function Tasks({
     setShowForm(true);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this task?")) {
-      onDeleteTask(id);
+      setError("");
+      setDeletingId(id);
+      try {
+        await onDeleteTask(id);
 
-      if (editingId === id) {
-        resetForm();
+        if (editingId === id) {
+          resetForm();
+        }
+      } catch (requestError) {
+        setError(
+          getApiErrorMessage(requestError, "Unable to delete the task.")
+        );
+      } finally {
+        setDeletingId(null);
       }
     }
   };
@@ -148,6 +178,12 @@ function Tasks({
         </button>
       </div>
 
+      {error && (
+        <div className="error-message" role="alert">
+          {error}
+        </div>
+      )}
+
       {projects.length === 0 && (
         <div className="content-card">
           <p>
@@ -169,6 +205,7 @@ function Tasks({
               className="icon-btn"
               onClick={resetForm}
               aria-label="Close form"
+              disabled={saving}
             >
               <X size={20} />
             </button>
@@ -184,7 +221,7 @@ function Tasks({
                 value={form.title}
                 onChange={handleChange}
                 placeholder="Enter task title"
-                maxLength={150}
+                maxLength={200}
                 required
               />
             </div>
@@ -269,6 +306,7 @@ function Tasks({
                 type="button"
                 className="secondary-btn"
                 onClick={resetForm}
+                disabled={saving}
               >
                 Cancel
               </button>
@@ -276,10 +314,13 @@ function Tasks({
               <button
                 type="submit"
                 className="primary-btn"
+                disabled={saving}
               >
-                {editingId !== null
-                  ? "Update Task"
-                  : "Create Task"}
+                {saving
+                  ? "Saving..."
+                  : editingId !== null
+                    ? "Update Task"
+                    : "Create Task"}
               </button>
             </div>
           </form>
@@ -421,6 +462,7 @@ function Tasks({
                           onClick={() =>
                             handleDelete(task.id)
                           }
+                          disabled={deletingId === task.id}
                         >
                           <Trash2 size={17} />
                         </button>

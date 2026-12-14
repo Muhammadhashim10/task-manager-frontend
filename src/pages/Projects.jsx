@@ -8,6 +8,7 @@ import {
   Calendar,
   X,
 } from "lucide-react";
+import { getApiErrorMessage } from "../services/api";
 
 function Projects({
   projects = [],
@@ -20,6 +21,9 @@ function Projects({
   const [editingId, setEditingId] = useState(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const resetForm = () => {
     setName("");
@@ -28,23 +32,36 @@ function Projects({
     setShowForm(false);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setError("Project name is required.");
+      return;
+    }
 
     const projectData = {
       name: name.trim(),
       description: description.trim(),
     };
 
-    if (editingId !== null) {
-      onUpdateProject(editingId, projectData);
-    } else {
-      onAddProject(projectData);
-    }
+    setSaving(true);
+    try {
+      if (editingId !== null) {
+        await onUpdateProject(editingId, projectData);
+      } else {
+        await onAddProject(projectData);
+      }
 
-    resetForm();
+      resetForm();
+    } catch (requestError) {
+      setError(
+        getApiErrorMessage(requestError, "Unable to save the project.")
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleEdit = (project) => {
@@ -54,16 +71,26 @@ function Projects({
     setShowForm(true);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (
       window.confirm(
         "Delete this project and all its associated tasks?"
       )
     ) {
-      onDeleteProject(id);
+      setError("");
+      setDeletingId(id);
+      try {
+        await onDeleteProject(id);
 
-      if (editingId === id) {
-        resetForm();
+        if (editingId === id) {
+          resetForm();
+        }
+      } catch (requestError) {
+        setError(
+          getApiErrorMessage(requestError, "Unable to delete the project.")
+        );
+      } finally {
+        setDeletingId(null);
       }
     }
   };
@@ -88,6 +115,12 @@ function Projects({
         </button>
       </div>
 
+      {error && (
+        <div className="error-message" role="alert">
+          {error}
+        </div>
+      )}
+
       {showForm && (
         <div className="content-card">
           <div className="form-header">
@@ -101,6 +134,7 @@ function Projects({
               className="icon-btn"
               onClick={resetForm}
               aria-label="Close form"
+              disabled={saving}
             >
               <X size={20} />
             </button>
@@ -117,7 +151,7 @@ function Projects({
                 placeholder="Enter project name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                maxLength={100}
+                maxLength={150}
                 required
               />
             </div>
@@ -139,6 +173,7 @@ function Projects({
                 type="button"
                 className="secondary-btn"
                 onClick={resetForm}
+                disabled={saving}
               >
                 Cancel
               </button>
@@ -146,10 +181,13 @@ function Projects({
               <button
                 type="submit"
                 className="primary-btn"
+                disabled={saving}
               >
-                {editingId !== null
-                  ? "Update Project"
-                  : "Create Project"}
+                {saving
+                  ? "Saving..."
+                  : editingId !== null
+                    ? "Update Project"
+                    : "Create Project"}
               </button>
             </div>
           </form>
@@ -204,6 +242,7 @@ function Projects({
                         handleDelete(project.id)
                       }
                       title="Delete project"
+                      disabled={deletingId === project.id}
                     >
                       <Trash2 size={17} />
                     </button>
