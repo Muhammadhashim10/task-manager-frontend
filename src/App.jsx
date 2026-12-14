@@ -1,143 +1,286 @@
 
 import { useState } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
+import Sidebar from "./components/Sidebar";
+import Dashboard from "./pages/Dashboard";
+import Projects from "./pages/Projects";
+import Tasks from "./pages/Tasks";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import Activity from "./pages/Activity";
+
 import "./App.css";
 
 function App() {
+  // Temporary application state
+  const [user, setUser] = useState(null);
+  const [projects, setProjects] = useState([]);
   const [tasks, setTasks] = useState([]);
-  const [title, setTitle] = useState("");
-  const [editingId, setEditingId] = useState(null);
+  const [activities, setActivities] = useState([]);
 
-  const addTask = (e) => {
-    e.preventDefault();
+  const [serverStatus] = useState({
+    online: false,
+    database: false,
+    server: "Not connected",
+  });
 
-    if (!title.trim()) return;
+  // Generate temporary unique IDs
+  const generateId = () => crypto.randomUUID();
 
-    if (editingId !== null) {
-      setTasks(tasks.map(task =>
-        task.id === editingId
-          ? { ...task, title: title.trim() }
+  // Activity logging
+  const addActivity = (action) => {
+    const activity = {
+      id: generateId(),
+      action,
+      created_at: new Date().toISOString(),
+    };
+
+    setActivities((prev) => [activity, ...prev]);
+  };
+
+  // Temporary login for frontend testing
+  const handleLogin = async ({ email, password }) => {
+    if (
+      email.toLowerCase() !== "demo@taskflow.com" ||
+      password !== "Demo1234"
+    ) {
+      throw new Error(
+        "Invalid demo credentials. Use demo@taskflow.com and Demo1234."
+      );
+    }
+
+    const loggedInUser = {
+      id: 1,
+      name: "Demo User",
+      email,
+    };
+
+    setUser(loggedInUser);
+    addActivity("User logged in");
+  };
+
+  // Temporary signup for frontend testing
+  const handleSignup = async ({ name, email }) => {
+    const newUser = {
+      id: generateId(),
+      name,
+      email,
+    };
+
+    setProjects([]);
+    setTasks([]);
+    setActivities([]);
+    setUser(newUser);
+
+    addActivity("Created a new demo account");
+  };
+
+  // Logout
+  const handleLogout = () => {
+    setUser(null);
+    setProjects([]);
+    setTasks([]);
+    setActivities([]);
+
+    localStorage.removeItem("token");
+  };
+
+  // ==========================
+  // PROJECT MANAGEMENT
+  // ==========================
+
+  const handleAddProject = (projectData) => {
+    const newProject = {
+      id: generateId(),
+      user_id: user.id,
+      ...projectData,
+      created_at: new Date().toISOString(),
+    };
+
+    setProjects((prev) => [newProject, ...prev]);
+
+    addActivity(
+      `Created project "${newProject.name}"`
+    );
+  };
+
+  const handleUpdateProject = (id, projectData) => {
+    setProjects((prev) =>
+      prev.map((project) =>
+        project.id === id
+          ? { ...project, ...projectData }
+          : project
+      )
+    );
+
+    addActivity(
+      `Updated project "${projectData.name}"`
+    );
+  };
+
+  const handleDeleteProject = (id) => {
+    const project = projects.find(
+      (item) => item.id === id
+    );
+
+    setProjects((prev) =>
+      prev.filter((item) => item.id !== id)
+    );
+
+    // Delete associated tasks
+    setTasks((prev) =>
+      prev.filter((task) => task.project_id !== id)
+    );
+
+    addActivity(
+      `Deleted project "${project?.name || "Unknown"}"`
+    );
+  };
+
+  // ==========================
+  // TASK MANAGEMENT
+  // ==========================
+
+  const handleAddTask = (taskData) => {
+    const newTask = {
+      id: generateId(),
+      ...taskData,
+      created_at: new Date().toISOString(),
+    };
+
+    setTasks((prev) => [newTask, ...prev]);
+
+    addActivity(
+      `Created task "${newTask.title}"`
+    );
+  };
+
+  const handleUpdateTask = (id, taskData) => {
+    setTasks((prev) =>
+      prev.map((task) =>
+        task.id === id
+          ? { ...task, ...taskData }
           : task
-      ));
-      setEditingId(null);
-    } else {
-      setTasks([
-        ...tasks,
-        {
-          id: crypto.randomUUID(),
-          title: title.trim(),
-          completed: false
-        }
-      ]);
-    }
+      )
+    );
 
-    setTitle("");
+    addActivity(
+      `Updated task "${taskData.title}"`
+    );
   };
 
-  const deleteTask = (id) => {
-    setTasks(tasks.filter(task => task.id !== id));
+  const handleDeleteTask = (id) => {
+    const task = tasks.find(
+      (item) => item.id === id
+    );
 
-    if (editingId === id) {
-      setEditingId(null);
-      setTitle("");
-    }
+    setTasks((prev) =>
+      prev.filter((item) => item.id !== id)
+    );
+
+    addActivity(
+      `Deleted task "${task?.title || "Unknown"}"`
+    );
   };
 
-  const toggleTask = (id) => {
-    setTasks(tasks.map(task =>
-      task.id === id
-        ? { ...task, completed: !task.completed }
-        : task
-    ));
-  };
-
-  const editTask = (task) => {
-    setTitle(task.title);
-    setEditingId(task.id);
-  };
-
-  const completed = tasks.filter(
-    task => task.completed
-  ).length;
+  // ==========================
+  // APPLICATION ROUTES
+  // ==========================
 
   return (
-    <div className="app">
-      <header>
-        <h1>TaskFlow</h1>
-        <p>Azure Full-Stack Task Management System</p>
-      </header>
+    <BrowserRouter>
+      {!user ? (
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <Login onLogin={handleLogin} />
+            }
+          />
 
-      <main>
-        <div className="stats">
-          <div className="stat">
-            <span>Total Tasks</span>
-            <h2>{tasks.length}</h2>
-          </div>
+          <Route
+            path="/signup"
+            element={
+              <Signup onSignup={handleSignup} />
+            }
+          />
 
-          <div className="stat">
-            <span>Pending</span>
-            <h2>{tasks.length - completed}</h2>
-          </div>
+          <Route
+            path="*"
+            element={
+              <Navigate to="/login" replace />
+            }
+          />
+        </Routes>
+      ) : (
+        <div className="app-layout">
+          <Sidebar
+            user={user}
+            onLogout={handleLogout}
+          />
 
-          <div className="stat">
-            <span>Completed</span>
-            <h2>{completed}</h2>
-          </div>
-        </div>
-
-        <section className="panel">
-          <h2>Manage Tasks</h2>
-
-          <form onSubmit={addTask}>
-            <input
-              type="text"
-              placeholder="Enter a new task..."
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-            />
-
-            <button type="submit">
-              {editingId !== null ? "Update Task" : "Add Task"}
-            </button>
-          </form>
-
-          {tasks.length === 0 && (
-            <p className="empty">No tasks added yet.</p>
-          )}
-
-          {tasks.map(task => (
-            <div className="task" key={task.id}>
-              <input
-                type="checkbox"
-                checked={task.completed}
-                onChange={() => toggleTask(task.id)}
+          <main className="main-content">
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <Dashboard
+                    user={user}
+                    projects={projects}
+                    tasks={tasks}
+                    serverStatus={serverStatus}
+                  />
+                }
               />
 
-              <span className={task.completed ? "completed" : ""}>
-                {task.title}
-              </span>
+              <Route
+                path="/projects"
+                element={
+                  <Projects
+                    projects={projects}
+                    tasks={tasks}
+                    onAddProject={handleAddProject}
+                    onUpdateProject={handleUpdateProject}
+                    onDeleteProject={handleDeleteProject}
+                  />
+                }
+              />
 
-              <button
-                className="edit"
-                onClick={() => editTask(task)}
-              >
-                Edit
-              </button>
+              <Route
+                path="/tasks"
+                element={
+                  <Tasks
+                    projects={projects}
+                    tasks={tasks}
+                    onAddTask={handleAddTask}
+                    onUpdateTask={handleUpdateTask}
+                    onDeleteTask={handleDeleteTask}
+                  />
+                }
+              />
 
-              <button
-                className="delete"
-                onClick={() => deleteTask(task.id)}
-              >
-                Delete
-              </button>
-            </div>
-          ))}
-        </section>
-      </main>
+              <Route
+                path="/activity"
+                element={
+                  <Activity activities={activities} />
+                }
+              />
 
-      <footer>
-        React | Azure | Node.js | PostgreSQL | Docker
-      </footer>
-    </div>
+              <Route
+                path="*"
+                element={<Navigate to="/" replace />}
+              />
+            </Routes>
+          </main>
+        </div>
+      )}
+    </BrowserRouter>
   );
 }
 
