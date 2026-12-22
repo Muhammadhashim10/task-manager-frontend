@@ -3,18 +3,14 @@ name: Azure Static Web Apps CI/CD
 on:
   push:
     branches:
-      - main
+      - cosmos-db-integration
   pull_request:
     types: [opened, synchronize, reopened, closed]
     branches:
-      - main
+      - cosmos-db-integration
 
 jobs:
   build_and_deploy_job:
-    - name: Build And Deploy
-  uses: Azure/static-web-apps-deploy@v1
-  env:
-    VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
     if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
     runs-on: ubuntu-latest
     name: Build and Deploy Job
@@ -25,24 +21,43 @@ jobs:
           lfs: false
       - name: Validate backend URL
         env:
-          VITE_API_BASE_URL: ${{vars.VITE_API_BASE_URL}}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
         run: |
-          node -e "const value = process.env.VITE_API_BASE_URL; if (!value) { console.error('Set the VITE_API_BASE_URL repository variable.'); process.exit(1); } let url; try { url = new URL(value); } catch { console.error('VITE_API_BASE_URL must be a valid absolute URL.'); process.exit(1); } const path = url.pathname.endsWith('/') ? url.pathname.slice(0, -1) : url.pathname; if (url.protocol !== 'https:' || path !== '/api') { console.error('VITE_API_BASE_URL must use HTTPS and end in /api.'); process.exit(1); }"
+          node <<'NODE'
+          const value = process.env.VITE_API_BASE_URL;
+          if (!value) {
+            console.error("Set the VITE_API_BASE_URL repository variable.");
+            process.exit(1);
+          }
+
+          let url;
+          try {
+            url = new URL(value);
+          } catch {
+            console.error("VITE_API_BASE_URL must be a valid absolute URL.");
+            process.exit(1);
+          }
+
+          const path = url.pathname.endsWith("/")
+            ? url.pathname.slice(0, -1)
+            : url.pathname;
+          if (url.protocol !== "https:" || path !== "/api") {
+            console.error("VITE_API_BASE_URL must use HTTPS and end in /api.");
+            process.exit(1);
+          }
+          NODE
       - name: Build And Deploy
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
         env:
-          VITE_API_BASE_URL: ${{vars.VITE_API_BASE_URL}}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_LEMON_ROCK_0A0F54110 }}
-          repo_token: ${{ secrets.GITHUB_TOKEN }} # Used for Github integrations (i.e. PR comments)
-          action: "upload"
-          ###### Repository/Build Configurations - These values can be configured to match your app requirements. ######
-          # For more information regarding Static Web App workflow configurations, please visit: https://aka.ms/swaworkflowconfig
-          app_location: "/" # App source code path
-          api_location: "" # Api source code path - optional
-          output_location: "dist" # Built app content directory - optional
-          ###### End of Repository/Build Configurations ######
+          repo_token: ${{ secrets.GITHUB_TOKEN }} # Used for Github integrations
+          action: upload
+          app_location: /
+          api_location: ""
+          output_location: dist
 
   close_pull_request_job:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
@@ -54,4 +69,4 @@ jobs:
         uses: Azure/static-web-apps-deploy@v1
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_LEMON_ROCK_0A0F54110 }}
-          action: "close"
+          action: close
