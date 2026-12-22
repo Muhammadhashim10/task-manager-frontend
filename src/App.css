@@ -481,6 +481,71 @@
   margin-bottom: 20px;
 }
 
+.project-tasks {
+  margin-bottom: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.project-task-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-task-item,
+.project-task-toggle {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.project-task-item {
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.project-task-toggle {
+  gap: 10px;
+  cursor: pointer;
+}
+
+.project-task-toggle input[type="checkbox"] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.project-task-toggle input[type="checkbox"]:disabled {
+  cursor: wait;
+}
+
+.project-task-title {
+  overflow-wrap: anywhere;
+}
+
+.project-task-title.completed {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.project-task-saving,
+.project-tasks-empty {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.project-tasks-empty {
+  margin: 0;
+}
+
 .project-footer {
   display: flex;
   align-items: center;

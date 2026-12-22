@@ -16,6 +16,7 @@ function Projects({
   onAddProject,
   onUpdateProject,
   onDeleteProject,
+  onUpdateTask,
 }) {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -24,6 +25,7 @@ function Projects({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [updatingTaskIds, setUpdatingTaskIds] = useState(() => new Set());
 
   const resetForm = () => {
     setName("");
@@ -92,6 +94,31 @@ function Projects({
       } finally {
         setDeletingId(null);
       }
+    }
+  };
+
+  const handleToggleTask = async (task) => {
+    const isCompleted = task.status === "Completed";
+    setError("");
+    setUpdatingTaskIds((current) => new Set(current).add(task.id));
+
+    try {
+      await onUpdateTask(task.id, {
+        status: isCompleted ? "To Do" : "Completed",
+      });
+    } catch (requestError) {
+      setError(
+        getApiErrorMessage(
+          requestError,
+          "Unable to update the task status."
+        )
+      );
+    } finally {
+      setUpdatingTaskIds((current) => {
+        const next = new Set(current);
+        next.delete(task.id);
+        return next;
+      });
     }
   };
 
@@ -264,6 +291,56 @@ function Projects({
                   <span>
                     {completed} Completed
                   </span>
+                </div>
+
+                <div className="project-tasks">
+                  {projectTasks.length === 0 ? (
+                    <p className="project-tasks-empty">
+                      No tasks in this project yet.
+                    </p>
+                  ) : (
+                    <ul className="project-task-list">
+                      {projectTasks.map((task) => {
+                        const isCompleted = task.status === "Completed";
+                        const isUpdating = updatingTaskIds.has(task.id);
+
+                        return (
+                          <li
+                            className="project-task-item"
+                            key={task.id}
+                            aria-busy={isUpdating}
+                          >
+                            <label className="project-task-toggle">
+                              <input
+                                type="checkbox"
+                                checked={isCompleted}
+                                disabled={isUpdating}
+                                aria-label={`Mark "${task.title}" as ${
+                                  isCompleted ? "pending" : "completed"
+                                }`}
+                                onChange={() => handleToggleTask(task)}
+                              />
+                              <span
+                                className={`project-task-title ${
+                                  isCompleted ? "completed" : ""
+                                }`}
+                              >
+                                {task.title}
+                              </span>
+                            </label>
+                            {isUpdating && (
+                              <span
+                                className="project-task-saving"
+                                role="status"
+                              >
+                                Saving...
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="progress-info">

@@ -388,6 +388,7 @@ function App() {
                     onAddProject={handleAddProject}
                     onUpdateProject={handleUpdateProject}
                     onDeleteProject={handleDeleteProject}
+                    onUpdateTask={handleUpdateTask}
                   />
                 }
               />
