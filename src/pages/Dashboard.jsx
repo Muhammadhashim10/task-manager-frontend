@@ -4,6 +4,7 @@ import {
   ListTodo,
   Clock,
   CheckCircle,
+  KeyRound,
   Server,
   Database,
 } from "lucide-react";
@@ -188,9 +189,7 @@ function Dashboard({
 
             <div>
               <h3>Backend Server</h3>
-              <p>
-                {serverStatus?.server || "Not connected"}
-              </p>
+              <p>Environment: {serverStatus?.environment || "unknown"}</p>
             </div>
 
             <span
@@ -206,18 +205,34 @@ function Dashboard({
             <Database size={24} />
 
             <div>
-              <h3>PostgreSQL Database</h3>
-              <p>Docker Container</p>
+              <h3>Azure Cosmos DB</h3>
             </div>
 
             <span
               className={`connection-status ${
-                serverStatus?.database ? "online" : "offline"
+                serverStatus?.cosmosDb ? "online" : "offline"
               }`}
             >
-              {serverStatus?.database
+              {serverStatus?.cosmosDb
                 ? "Connected"
                 : "Disconnected"}
+            </span>
+          </div>
+
+          <div className="infra-item">
+            <KeyRound size={24} />
+
+            <div>
+              <h3>Azure Key Vault</h3>
+              <p>Application configuration</p>
+            </div>
+
+            <span
+              className={`connection-status ${
+                serverStatus?.keyVault ? "online" : "offline"
+              }`}
+            >
+              {serverStatus?.keyVault ? "Ready" : "Unavailable"}
             </span>
           </div>
         </div>

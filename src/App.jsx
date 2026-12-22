@@ -42,12 +42,14 @@ function App() {
   const [activities, setActivities] = useState([]);
   const [serverStatus, setServerStatus] = useState({
     online: false,
-    database: false,
-    server: "Not connected",
+    cosmosDb: false,
+    keyVault: false,
+    environment: "unknown",
   });
   const [isInitializing, setIsInitializing] = useState(true);
   const [isWorkspaceLoading, setIsWorkspaceLoading] = useState(false);
   const [appError, setAppError] = useState("");
+  const [appSuccess, setAppSuccess] = useState("");
   const sessionVersion = useRef(0);
 
   const clearSession = useCallback((message = "") => {
@@ -60,6 +62,7 @@ function App() {
     setIsWorkspaceLoading(false);
     setIsInitializing(false);
     setAppError(message);
+    setAppSuccess("");
   }, []);
 
   const loadWorkspaceData = useCallback(async () => {
@@ -80,6 +83,7 @@ function App() {
       setTasks(tasksResponse.data.tasks);
       setActivities(activityResponse.data.activities);
       setAppError("");
+      setAppSuccess("");
     } catch (error) {
       if (requestVersion !== sessionVersion.current) return;
 
@@ -126,6 +130,7 @@ function App() {
     setTasks([]);
     setActivities([]);
     setAppError("");
+    setAppSuccess("");
     await loadWorkspaceData();
   };
 
@@ -145,16 +150,19 @@ function App() {
 
   const handleAddProject = async (projectData) => {
     const requestVersion = sessionVersion.current;
+    setAppSuccess("");
     const response = await api.post("/projects", projectData);
     if (requestVersion !== sessionVersion.current) return;
 
     setProjects((current) => [response.data.project, ...current]);
     setAppError("");
+    setAppSuccess("Project created successfully.");
     await refreshActivity();
   };
 
   const handleUpdateProject = async (id, projectData) => {
     const requestVersion = sessionVersion.current;
+    setAppSuccess("");
     const response = await api.put(`/projects/${id}`, projectData);
     if (requestVersion !== sessionVersion.current) return;
 
@@ -164,11 +172,13 @@ function App() {
       )
     );
     setAppError("");
+    setAppSuccess("Project updated successfully.");
     await refreshActivity();
   };
 
   const handleDeleteProject = async (id) => {
     const requestVersion = sessionVersion.current;
+    setAppSuccess("");
     await api.delete(`/projects/${id}`);
     if (requestVersion !== sessionVersion.current) return;
 
@@ -177,21 +187,25 @@ function App() {
       current.filter((task) => task.project_id !== id)
     );
     setAppError("");
+    setAppSuccess("Project deleted successfully.");
     await refreshActivity();
   };
 
   const handleAddTask = async (taskData) => {
     const requestVersion = sessionVersion.current;
+    setAppSuccess("");
     const response = await api.post("/tasks", taskData);
     if (requestVersion !== sessionVersion.current) return;
 
     setTasks((current) => [response.data.task, ...current]);
     setAppError("");
+    setAppSuccess("Task created successfully.");
     await refreshActivity();
   };
 
   const handleUpdateTask = async (id, taskData) => {
     const requestVersion = sessionVersion.current;
+    setAppSuccess("");
     const response = await api.put(`/tasks/${id}`, taskData);
     if (requestVersion !== sessionVersion.current) return;
 
@@ -201,16 +215,19 @@ function App() {
       )
     );
     setAppError("");
+    setAppSuccess("Task updated successfully.");
     await refreshActivity();
   };
 
   const handleDeleteTask = async (id) => {
     const requestVersion = sessionVersion.current;
+    setAppSuccess("");
     await api.delete(`/tasks/${id}`);
     if (requestVersion !== sessionVersion.current) return;
 
     setTasks((current) => current.filter((task) => task.id !== id));
     setAppError("");
+    setAppSuccess("Task deleted successfully.");
     await refreshActivity();
   };
 
@@ -288,8 +305,9 @@ function App() {
         const health = error.response?.data || {};
         setServerStatus({
           online: Boolean(health.online),
-          database: Boolean(health.database),
-          server: health.server || "Not connected",
+          cosmosDb: Boolean(health.cosmosDb),
+          keyVault: Boolean(health.keyVault),
+          environment: health.environment || "unknown",
         });
       }
     };
@@ -337,6 +355,11 @@ function App() {
             {appError && (
               <div className="app-error-banner" role="alert">
                 {appError}
+              </div>
+            )}
+            {appSuccess && (
+              <div className="app-success-banner" role="status">
+                {appSuccess}
               </div>
             )}
             {isWorkspaceLoading && (

@@ -1012,6 +1012,17 @@ tbody tr:hover {
   line-height: 1.6;
 }
 
+.app-success-banner {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid #86efac;
+  border-radius: 8px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 /* ==============================
    RESPONSIVE DESIGN
 ================================ */

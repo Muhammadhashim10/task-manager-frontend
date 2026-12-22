@@ -1,13 +1,30 @@
 import axios from "axios";
 
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+
 const api = axios.create({
-  baseURL:
-    import.meta.env.VITE_API_URL ||
-    "http://localhost:3000/api",
+  baseURL: apiBaseUrl,
   timeout: 10000,
 });
 
 api.interceptors.request.use((config) => {
+  if (!apiBaseUrl) {
+    throw new Error(
+      "VITE_API_BASE_URL is not configured. Set it to the backend HTTPS URL ending in /api."
+    );
+  }
+
+  let parsedApiBaseUrl;
+  try {
+    parsedApiBaseUrl = new URL(apiBaseUrl);
+  } catch {
+    throw new Error("VITE_API_BASE_URL must be a valid absolute URL.");
+  }
+
+  if (import.meta.env.PROD && parsedApiBaseUrl.protocol !== "https:") {
+    throw new Error("VITE_API_BASE_URL must use HTTPS in production.");
+  }
+
   const token = localStorage.getItem("token");
 
   if (token) {
