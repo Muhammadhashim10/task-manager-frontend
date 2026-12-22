@@ -45,6 +45,11 @@ function Signup({ onSignup, initialError = "" }) {
       return;
     }
 
+    if (new TextEncoder().encode(form.password).length > 72) {
+      setError("Password must not exceed 72 UTF-8 bytes.");
+      return;
+    }
+
     if (form.password !== form.confirmPassword) {
       setError("Passwords do not match.");
       return;
